@@ -1,5 +1,4 @@
 import { generateObject } from 'ai';
-import { openai } from '@ai-sdk/openai';
 import { z } from 'zod';
 import { Event, EventSchema } from '@/lib/schemas/event';
 import { ScrapedEvent } from '@/lib/scrapers/scraper';
@@ -58,7 +57,7 @@ Return valid JSON with these exact fields:
 `;
 
     const result = await generateObject({
-      model: openai('gpt-4-turbo'),
+      model: 'openai/gpt-4-turbo',
       schema: TransformEventSchema,
       prompt,
       temperature: 0.7,

@@ -6,8 +6,9 @@ Sigue estos pasos para tener el agente funcionando en Vercel en 10 minutos.
 
 - [ ] Cuenta en Vercel (vercel.com)
 - [ ] GitHub token personal (github.com/settings/tokens)
-- [ ] OpenAI API key (platform.openai.com/api-keys)
 - [ ] Tu repositorio en GitHub donde guardar los eventos
+
+**¡NO necesitas OpenAI API Key!** Usamos el **Vercel AI Gateway** que es automático.
 
 ## 🚀 Paso 1: Preparar tu Repositorio en GitHub
 
@@ -21,23 +22,17 @@ git commit -m "Initial commit"
 git push origin main
 ```
 
-## 🔑 Paso 2: Obtener las Claves de API
+## 🔑 Paso 2: Obtener tu Clave de GitHub
 
-### A. OpenAI API Key
-1. Ve a https://platform.openai.com/api-keys
-2. Click en "Create new secret key"
-3. Copia la clave (la verás una sola vez)
-4. Guárdala en un lugar seguro: `sk-...`
-
-### B. GitHub Personal Access Token
+### GitHub Personal Access Token
 1. Ve a https://github.com/settings/tokens
 2. Click en "Generate new token (classic)"
 3. Dale estos permisos:
    - ☑️ `repo` (acceso completo a repositorios)
 4. Copia el token: `ghp_...`
 
-### C. Vercel Blob Token
-- Este se genera automáticamente cuando depliegas en Vercel
+### Vercel Blob Token
+- Se genera automáticamente cuando depliegas en Vercel
 - No necesitas hacer nada ahora
 
 ## 📦 Paso 3: Deploy en Vercel
@@ -49,10 +44,12 @@ git push origin main
 3. Pega la URL de tu repo GitHub
 4. En "Environment Variables", agrega:
    ```
-   OPENAI_API_KEY=sk-your-key-here
    GITHUB_TOKEN=ghp_your-token-here
    GITHUB_REPO=tuusuario/tu-repo
    GITHUB_PATH=data/events.json
+   
+   # Nota: No necesitas OPENAI_API_KEY
+   # El Vercel AI Gateway está automáticamente disponible
    ```
 5. Click en "Deploy"
 6. Espera a que termine (~2 min)
@@ -66,9 +63,11 @@ npm i -g vercel
 # Autentica
 vercel login
 
-# Deploy con variables de entorno
-vercel --env OPENAI_API_KEY=sk-... --env GITHUB_TOKEN=ghp_...
+# Deploy
+vercel --prod
 ```
+
+Después del deploy, agrega las variables de entorno en el dashboard de Vercel.
 
 ## ✅ Paso 4: Verificar la Instalación
 
@@ -135,10 +134,10 @@ vercel logs https://tu-app.vercel.app/api/scrape-events
 
 ## 🐛 Resolución de Problemas
 
-### Error: "OPENAI_API_KEY is not set"
+### Error: "# AI Gateway: Ya no necesitas OpenAI API Key
 ```
 ✗ Solución: Ve a Vercel Settings → Environment Variables
-            y agrega OPENAI_API_KEY
+            y agrega # AI Gateway: Ya no necesitas OpenAI API Key
 ```
 
 ### Error: "GitHub token invalid"

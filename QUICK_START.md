@@ -10,12 +10,9 @@
 5. ¡Listo! El agente se ejecuta automáticamente todos los días
 ```
 
-## 1️⃣ Obtén tus Claves API
+## 1️⃣ Obtén tu Clave de GitHub
 
-### OpenAI (para GPT-4)
-1. Ve a https://platform.openai.com/api-keys
-2. "Create new secret key"
-3. Copia: `sk-...`
+**¡NO necesitas OpenAI API Key!** Usamos el **Vercel AI Gateway** que proporciona acceso automático.
 
 ### GitHub (para subir eventos)
 1. Ve a https://github.com/settings/tokens
@@ -39,11 +36,12 @@ vercel --prod
 En el dashboard de Vercel, ve a **Settings → Environment Variables** y agrega:
 
 ```
-OPENAI_API_KEY = sk-tu-clave
 GITHUB_TOKEN = ghp-tu-token
 GITHUB_REPO = tuusuario/tu-repo
 GITHUB_PATH = data/events.json
 ```
+
+**Nota:** No necesitas OPENAI_API_KEY. El AI Gateway está automáticamente disponible en Vercel.
 
 Después de agregar, redeploy automáticamente hace git push.
 
