@@ -180,38 +180,96 @@ export async function scrapeTurismoBA(): Promise<ScrapedEvent[]> {
   return extractEventsFromElements($, elements, 'https://turismo.buenosaires.gob.ar', 'Turismo BA');
 }
 
-export async function scrapeFeverUp(): Promise<ScrapedEvent[]> {
-  console.log('[v0] Scraping FeverUp...');
-  const html = await scrapeWebsite(
-    'https://feverup.com/es/buenos-aires'
-  );
-  if (!html) return [];
+export async function scrapeBairesSecreta(): Promise<ScrapedEvent[]> {
+  console.log('[v0] Scraping BairesSecreta...');
+  const events: ScrapedEvent[] = [];
   
-  const $ = parseHTML(html);
-  
-  let elements = $('[data-event], [class*="event"], [class*="card"], [data-testid*="event"]');
-  if (elements.length === 0) {
-    elements = $('article, div[role="article"], a[href*="/e/"]');
+  // Scrape main page and events section
+  const urls = [
+    'https://bairessecreta.com/',
+    'https://bairessecreta.com/category/planes/',
+    'https://bairessecreta.com/category/gastronomia/',
+    'https://bairessecreta.com/category/arte-y-cultura/',
+  ];
+
+  for (const url of urls) {
+    try {
+      const html = await scrapeWebsite(url);
+      if (!html) continue;
+      
+      const $ = parseHTML(html);
+      
+      // BairesSecreta uses article tags for posts
+      $('article, .post, .entry, [class*="post-item"]').each((_, element) => {
+        try {
+          const $el = $(element);
+          
+          // Get title from heading or link
+          let title = $el.find('h2 a, h3 a, .entry-title a, .post-title a').first().text().trim();
+          if (!title) {
+            title = $el.find('h2, h3, .entry-title, .post-title').first().text().trim();
+          }
+          
+          // Get URL
+          let eventUrl = $el.find('a[href]').first().attr('href') || '';
+          
+          // Get image
+          let imageUrl = $el.find('img').first().attr('src') || 
+                        $el.find('img').first().attr('data-src') ||
+                        $el.find('img').first().attr('data-lazy-src') || '';
+          
+          // Get date from meta or time element
+          let date = $el.find('time, .date, .entry-date, [class*="date"]').first().text().trim();
+          if (!date) {
+            // Try datetime attribute
+            date = $el.find('time').first().attr('datetime') || '';
+          }
+          
+          // Get excerpt/description
+          let description = $el.find('.excerpt, .entry-summary, p').first().text().trim();
+          
+          // Determine category from URL or class
+          let category = '';
+          if (eventUrl.includes('gastronomia') || description.toLowerCase().includes('restaurante')) {
+            category = 'gastronomia';
+          } else if (eventUrl.includes('arte') || eventUrl.includes('cultura')) {
+            category = 'arte';
+          } else if (description.toLowerCase().includes('teatro') || description.toLowerCase().includes('obra')) {
+            category = 'teatro';
+          } else if (description.toLowerCase().includes('musica') || description.toLowerCase().includes('concierto')) {
+            category = 'musica';
+          }
+          
+          // Filter: only include event-like content (has date or event keywords)
+          const isEvent = date.length > 0 || 
+                         title.toLowerCase().includes('evento') ||
+                         title.toLowerCase().includes('festival') ||
+                         title.toLowerCase().includes('feria') ||
+                         description.toLowerCase().includes('fecha') ||
+                         description.toLowerCase().includes('evento');
+          
+          if (title.length > 5 && eventUrl && isEvent) {
+            events.push({
+              title: title.substring(0, 150),
+              date: date || 'Proximamente',
+              location: 'Buenos Aires',
+              eventUrl: resolveUrl(eventUrl, 'https://bairessecreta.com'),
+              imageUrl: imageUrl ? resolveUrl(imageUrl, 'https://bairessecreta.com') : undefined,
+              description: description.substring(0, 200),
+            });
+            console.log(`[v0] BairesSecreta: Found "${title.substring(0, 40)}..."`);
+          }
+        } catch (err) {
+          // Skip this element
+        }
+      });
+    } catch (error) {
+      console.error(`[v0] Error scraping BairesSecreta URL ${url}:`, error);
+    }
   }
 
-  console.log(`[v0] FeverUp: Found ${elements.length} elements`);
-  return extractEventsFromElements($, elements, 'https://feverup.com', 'FeverUp');
-}
-
-export async function scraiBairesSecreta(): Promise<ScrapedEvent[]> {
-  console.log('[v0] Scraping Aires Secreta...');
-  const html = await scrapeWebsite('https://bairessecreta.com/');
-  if (!html) return [];
-  
-  const $ = parseHTML(html);
-  
-  let elements = $('[data-event], [class*="event"], article, .post, [class*="item"]');
-  if (elements.length === 0) {
-    elements = $('div[class*="card"], section[class*="content"]');
-  }
-
-  console.log(`[v0] Aires Secreta: Found ${elements.length} elements`);
-  return extractEventsFromElements($, elements, 'https://bairessecreta.com', 'Aires Secreta');
+  console.log(`[v0] BairesSecreta: Total ${events.length} events found`);
+  return events;
 }
 
 export async function scrapeLaTangente(): Promise<ScrapedEvent[]> {
@@ -244,19 +302,17 @@ export async function scrapeAllWebsites(): Promise<Map<string, ScrapedEvent[]>> 
   
   const results = new Map<string, ScrapedEvent[]>();
 
-  const [niceToClub, luma, turismoBA, feverUp, bairesSecreta, laTangente] = await Promise.all([
+  const [niceToClub, luma, turismoBA, bairesSecreta, laTangente] = await Promise.all([
     scrapeNiceToClub(),
     scrapeLuma(),
     scrapeTurismoBA(),
-    scrapeFeverUp(),
-    scraiBairesSecreta(),
+    scrapeBairesSecreta(),
     scrapeLaTangente(),
   ]);
 
   results.set('nicetoclub.com', niceToClub);
   results.set('luma.com', luma);
   results.set('turismo.buenosaires.gob.ar', turismoBA);
-  results.set('feverup.com', feverUp);
   results.set('bairessecreta.com', bairesSecreta);
   results.set('tickets.latangente.com.ar', laTangente);
 

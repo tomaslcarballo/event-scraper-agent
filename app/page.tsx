@@ -43,11 +43,11 @@ export default function Home() {
               <CardTitle className="text-lg">What it does</CardTitle>
             </CardHeader>
             <CardContent className="space-y-2 text-sm text-muted-foreground">
-              <p>✓ Scrapes 6 event websites in Buenos Aires</p>
-              <p>✓ Extracts and normalizes event data with AI</p>
-              <p>✓ Uploads images to Vercel Blob for permanent storage</p>
-              <p>✓ Commits results to GitHub automatically</p>
-              <p>✓ Runs daily at 2 AM UTC via Vercel Crons</p>
+              <p>Scrapes 5 event websites in Buenos Aires</p>
+              <p>Extracts and normalizes event data with AI</p>
+              <p>Parses dates in multiple formats (YYYY-MM-DD)</p>
+              <p>Commits results to GitHub automatically</p>
+              <p>Runs daily at 2 AM UTC via Vercel Crons</p>
             </CardContent>
           </Card>
 
@@ -69,7 +69,7 @@ export default function Home() {
         <Card>
           <CardHeader>
             <CardTitle>Event Sources</CardTitle>
-            <CardDescription>6 event websites being monitored</CardDescription>
+            <CardDescription>5 event websites being monitored</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
@@ -86,11 +86,7 @@ export default function Home() {
                 <p className="text-xs text-muted-foreground">turismo.buenosaires.gob.ar</p>
               </div>
               <div className="rounded border border-border p-3">
-                <p className="text-sm font-medium">Fever</p>
-                <p className="text-xs text-muted-foreground">feverup.com</p>
-              </div>
-              <div className="rounded border border-border p-3">
-                <p className="text-sm font-medium">Aires Secreta</p>
+                <p className="text-sm font-medium">Buenos Aires Secreta</p>
                 <p className="text-xs text-muted-foreground">bairessecreta.com</p>
               </div>
               <div className="rounded border border-border p-3">

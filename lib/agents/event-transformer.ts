@@ -46,56 +46,122 @@ const categoryMap: Record<string, string> = {
 function parseDate(dateStr: string | undefined): string | null {
   if (!dateStr || dateStr.length === 0) return null;
 
-  // Try to parse Spanish date formats
   const dateStr2 = dateStr.toLowerCase().trim();
+  
+  // Skip non-date values
+  if (dateStr2.includes('proximamente') || dateStr2.includes('por confirmar') || dateStr2 === 'fecha no especificada') {
+    return null;
+  }
 
   // Already in YYYY-MM-DD format
   if (/^\d{4}-\d{2}-\d{2}$/.test(dateStr2)) {
     return dateStr2;
   }
+  
+  // ISO format with time: 2026-04-27T10:00:00
+  const isoMatch = dateStr2.match(/(\d{4})-(\d{2})-(\d{2})/);
+  if (isoMatch) {
+    return `${isoMatch[1]}-${isoMatch[2]}-${isoMatch[3]}`;
+  }
 
-  // Spanish months map
+  // Spanish months map (full and abbreviated)
   const monthMap: Record<string, number> = {
-    enero: 1, febrero: 2, marzo: 3, abril: 4, mayo: 5, junio: 6,
-    julio: 7, agosto: 8, septiembre: 9, octubre: 10, noviembre: 11, diciembre: 12,
-    jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12,
+    enero: 1, ene: 1,
+    febrero: 2, feb: 2,
+    marzo: 3, mar: 3,
+    abril: 4, abr: 4,
+    mayo: 5, may: 5,
+    junio: 6, jun: 6,
+    julio: 7, jul: 7,
+    agosto: 8, ago: 8,
+    septiembre: 9, sep: 9, sept: 9,
+    octubre: 10, oct: 10,
+    noviembre: 11, nov: 11,
+    diciembre: 12, dic: 12,
+    // English
+    january: 1, jan: 1,
+    february: 2,
+    march: 3,
+    april: 4, apr: 4,
+    june: 6,
+    july: 7,
+    august: 8, aug: 8,
+    september: 9,
+    october: 10,
+    november: 11,
+    december: 12, dec: 12,
   };
 
+  const currentYear = new Date().getFullYear();
+
   // Try DD/MM/YYYY or D/M/YYYY
-  const match1 = dateStr2.match(/(\d{1,2})[\/\-\s](\d{1,2})[\/\-\s](\d{4})/);
+  const match1 = dateStr2.match(/(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{2,4})/);
   if (match1) {
     const day = parseInt(match1[1], 10);
     const month = parseInt(match1[2], 10);
-    const year = parseInt(match1[3], 10);
+    let year = parseInt(match1[3], 10);
+    if (year < 100) year += 2000;
     if (month >= 1 && month <= 12 && day >= 1 && day <= 31) {
       return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
     }
   }
 
-  // Try "16 ABRIL 2026" or "16ABR2026" format
-  const match2 = dateStr2.match(/(\d{1,2})\s*([a-záéíóú]+)\s*(\d{4})/);
+  // Try "16 de abril de 2026" or "16 abril 2026" format
+  const match2 = dateStr2.match(/(\d{1,2})\s*(?:de\s*)?([a-záéíóú]+)\s*(?:de\s*)?(\d{4})/);
   if (match2) {
     const day = parseInt(match2[1], 10);
-    const monthStr = match2[2];
+    const monthStr = match2[2].toLowerCase();
     const year = parseInt(match2[3], 10);
-    const month = monthMap[monthStr.substring(0, 3)];
+    const month = monthMap[monthStr] || monthMap[monthStr.substring(0, 3)];
     if (month && day >= 1 && day <= 31) {
       return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
     }
   }
 
-  // Try "APRIL 16" style (for Luma and other English sites)
-  const match3 = dateStr2.match(/([a-záéíóú]+)\s*(\d{1,2})/);
+  // Try "16 de abril" or "16 abril" (without year, assume current year)
+  const match3 = dateStr2.match(/(\d{1,2})\s*(?:de\s*)?([a-záéíóú]+)/);
   if (match3) {
-    const monthStr = match3[1];
-    const day = parseInt(match3[2], 10);
-    const month = monthMap[monthStr.substring(0, 3)];
+    const day = parseInt(match3[1], 10);
+    const monthStr = match3[2].toLowerCase();
+    const month = monthMap[monthStr] || monthMap[monthStr.substring(0, 3)];
     if (month && day >= 1 && day <= 31) {
-      const year = new Date().getFullYear();
+      return `${currentYear}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    }
+  }
+
+  // Try "abril 16" or "April 16" style
+  const match4 = dateStr2.match(/([a-záéíóú]+)\s+(\d{1,2})(?:\s*,?\s*(\d{4}))?/);
+  if (match4) {
+    const monthStr = match4[1].toLowerCase();
+    const day = parseInt(match4[2], 10);
+    const year = match4[3] ? parseInt(match4[3], 10) : currentYear;
+    const month = monthMap[monthStr] || monthMap[monthStr.substring(0, 3)];
+    if (month && day >= 1 && day <= 31) {
       return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
     }
   }
 
+  // Try to extract just day and month numbers from text like "Sab 27" or "Dom 28"
+  const match5 = dateStr2.match(/(?:lun|mar|mie|jue|vie|sab|dom|mon|tue|wed|thu|fri|sat|sun)[a-z]*\s*(\d{1,2})/i);
+  if (match5) {
+    const day = parseInt(match5[1], 10);
+    if (day >= 1 && day <= 31) {
+      const today = new Date();
+      let month = today.getMonth() + 1;
+      let year = currentYear;
+      // If day is less than today, assume next month
+      if (day < today.getDate()) {
+        month++;
+        if (month > 12) {
+          month = 1;
+          year++;
+        }
+      }
+      return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    }
+  }
+
+  console.log(`[v0] Could not parse date: "${dateStr}"`);
   return null;
 }
 
